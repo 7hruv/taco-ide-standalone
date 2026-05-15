@@ -1,0 +1,2781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🌮 Taco IDE — Local AI Coding Superpower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.47.0/min/vs/loader.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   TACO IDE — Design System
+   Aesthetic: Neon-Noir / Street Food Energy
+   Dark brutalist base + Electric accent palette
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --bg-void:      #0a0a0f;
+  --bg-deep:      #0f0f1a;
+  --bg-panel:     #13131f;
+  --bg-surface:   #1a1a2e;
+  --bg-raised:    #20203a;
+  --bg-hover:     #252540;
+
+  --border-dim:   #1e1e3a;
+  --border-mid:   #2a2a4a;
+  --border-hot:   #ff4500;
+
+  --taco-orange:  #ff4500;
+  --taco-hot:     #ff6b35;
+  --taco-lime:    #39ff14;
+  --taco-cyan:    #00e5ff;
+  --taco-purple:  #bf5fff;
+  --taco-gold:    #ffd700;
+  --taco-pink:    #ff1493;
+
+  --text-bright:  #f0f0ff;
+  --text-main:    #c8c8e8;
+  --text-muted:   #6868a0;
+  --text-dim:     #3a3a60;
+
+  --agent-arch:   #ffd700;
+  --agent-coder:  #39ff14;
+  --agent-debug:  #ff4500;
+  --agent-test:   #00e5ff;
+  --agent-review: #bf5fff;
+  --agent-opt:    #ff6b35;
+  --agent-orc:    #ff1493;
+
+  --font-mono:    'JetBrains Mono', monospace;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-ui:      'Outfit', sans-serif;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --sidebar-w: 240px;
+  --agent-w:   380px;
+  --terminal-h: 220px;
+  --titlebar-h: 40px;
+  --tab-h:     38px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg-void);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* ── Scrollbars ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--taco-orange); }
+
+/* ════════════════════════════════════════════
+   LAYOUT — 5-zone layout
+   ════════════════════════════════════════════ */
+#app {
+  display: grid;
+  grid-template-rows: var(--titlebar-h) 1fr var(--terminal-h);
+  grid-template-columns: var(--sidebar-w) 1fr var(--agent-w);
+  grid-template-areas:
+    "titlebar titlebar titlebar"
+    "sidebar  editor   agent"
+    "sidebar  terminal agent";
+  width: 100vw;
+  height: 100vh;
+}
+
+/* ════════════════════════════════════════════
+   TITLEBAR
+   ════════════════════════════════════════════ */
+#titlebar {
+  grid-area: titlebar;
+  background: var(--bg-deep);
+  border-bottom: 1px solid var(--border-dim);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+  position: relative;
+  z-index: 100;
+}
+
+.titlebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 2px;
+  color: var(--taco-orange);
+  text-shadow: 0 0 20px rgba(255,69,0,0.5);
+  cursor: default;
+}
+
+.titlebar-logo span {
+  font-size: 20px;
+  animation: tacoSpin 8s linear infinite;
+}
+
+@keyframes tacoSpin {
+  0%   { transform: rotate(0deg); filter: hue-rotate(0deg); }
+  50%  { transform: rotate(15deg); }
+  100% { transform: rotate(0deg); filter: hue-rotate(360deg); }
+}
+
+.titlebar-separator { width: 1px; height: 20px; background: var(--border-mid); margin: 0 4px; }
+
+.titlebar-menu {
+  display: flex;
+  gap: 2px;
+}
+
+.menu-btn {
+  padding: 4px 10px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.menu-btn:hover { background: var(--bg-raised); color: var(--text-bright); }
+
+.titlebar-status {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--taco-lime);
+  box-shadow: 0 0 8px var(--taco-lime);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.8); }
+}
+
+.status-text {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.titlebar-btn {
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+  font-family: var(--font-ui);
+  letter-spacing: 0.5px;
+}
+
+.btn-orange {
+  background: var(--taco-orange);
+  color: white;
+}
+.btn-orange:hover { background: var(--taco-hot); box-shadow: 0 0 12px rgba(255,69,0,0.4); }
+
+/* ════════════════════════════════════════════
+   SIDEBAR — File Explorer
+   ════════════════════════════════════════════ */
+#sidebar {
+  grid-area: sidebar;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-dim);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-dim);
+  flex-shrink: 0;
+}
+
+.sidebar-tab {
+  flex: 1;
+  padding: 10px 6px;
+  text-align: center;
+  font-size: 18px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  color: var(--text-dim);
+}
+.sidebar-tab:hover { color: var(--text-muted); background: var(--bg-hover); }
+.sidebar-tab.active { color: var(--taco-orange); border-bottom-color: var(--taco-orange); }
+
+.sidebar-section {
+  display: none;
+  flex: 1;
+  overflow: hidden;
+  flex-direction: column;
+}
+.sidebar-section.active { display: flex; }
+
+.sidebar-header {
+  padding: 10px 14px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.sidebar-icon-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-size: 14px;
+  transition: all 0.15s;
+}
+.sidebar-icon-btn:hover { color: var(--taco-orange); background: var(--bg-hover); }
+
+.file-tree {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  transition: all 0.1s;
+  border-left: 2px solid transparent;
+}
+.file-item:hover { background: var(--bg-hover); color: var(--text-bright); }
+.file-item.active { background: var(--bg-surface); color: var(--taco-orange); border-left-color: var(--taco-orange); }
+.file-item.directory { color: var(--taco-gold); }
+.file-item .file-icon { font-size: 14px; flex-shrink: 0; }
+.file-item .file-name { truncate: overflow; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.path-input-row {
+  padding: 8px 12px;
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--border-dim);
+}
+.path-input {
+  flex: 1;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-main);
+  outline: none;
+}
+.path-input:focus { border-color: var(--taco-orange); }
+
+/* Mission Control */
+.agent-grid {
+  padding: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.agent-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.agent-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--agent-color, var(--taco-orange));
+}
+.agent-card:hover {
+  border-color: var(--agent-color, var(--taco-orange));
+  box-shadow: 0 0 12px rgba(255,69,0,0.15);
+  transform: translateY(-1px);
+}
+.agent-card.running { border-color: var(--agent-color, var(--taco-orange)); }
+
+.agent-card-icon { font-size: 24px; margin-bottom: 6px; }
+.agent-card-name { font-size: 11px; font-weight: 700; color: var(--agent-color, var(--taco-orange)); letter-spacing: 0.5px; text-transform: uppercase; }
+.agent-card-desc { font-size: 10px; color: var(--text-muted); margin-top: 3px; line-height: 1.4; }
+.agent-status { font-size: 9px; margin-top: 6px; padding: 2px 6px; border-radius: 10px; display: inline-block; background: var(--bg-raised); color: var(--text-muted); }
+.agent-card.running .agent-status { background: rgba(57,255,20,0.1); color: var(--taco-lime); }
+
+/* ════════════════════════════════════════════
+   EDITOR AREA
+   ════════════════════════════════════════════ */
+#editor-area {
+  grid-area: editor;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-deep);
+}
+
+.tab-bar {
+  height: var(--tab-h);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-dim);
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.tab-bar::-webkit-scrollbar { height: 0; }
+
+.editor-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  min-width: 120px;
+  max-width: 200px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  border-right: 1px solid var(--border-dim);
+  color: var(--text-muted);
+  transition: all 0.15s;
+  position: relative;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.editor-tab:hover { background: var(--bg-surface); color: var(--text-main); }
+.editor-tab.active {
+  background: var(--bg-deep);
+  color: var(--text-bright);
+  border-bottom: 2px solid var(--taco-orange);
+}
+.editor-tab .tab-close {
+  margin-left: auto;
+  opacity: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+  transition: opacity 0.1s;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  line-height: 1;
+}
+.editor-tab:hover .tab-close { opacity: 1; }
+
+.editor-tab.modified::after {
+  content: '●';
+  color: var(--taco-orange);
+  font-size: 10px;
+  position: absolute;
+  right: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+#monaco-container {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Inline edit overlay */
+#inline-overlay {
+  display: none;
+  position: absolute;
+  z-index: 50;
+  background: var(--bg-panel);
+  border: 1px solid var(--taco-orange);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  min-width: 400px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6), 0 0 20px rgba(255,69,0,0.2);
+}
+
+.inline-overlay-title {
+  font-size: 11px;
+  color: var(--taco-orange);
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inline-input {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-bright);
+  outline: none;
+  resize: none;
+}
+.inline-input:focus { border-color: var(--taco-orange); }
+
+.inline-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.quick-action {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  border: 1px solid var(--border-mid);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.quick-action:hover {
+  border-color: var(--taco-orange);
+  color: var(--taco-orange);
+  background: rgba(255,69,0,0.08);
+}
+
+.btn-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  justify-content: flex-end;
+}
+
+.btn {
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+  font-family: var(--font-ui);
+}
+.btn-primary { background: var(--taco-orange); color: white; }
+.btn-primary:hover { background: var(--taco-hot); box-shadow: 0 0 10px rgba(255,69,0,0.3); }
+.btn-ghost { background: var(--bg-raised); color: var(--text-muted); border: 1px solid var(--border-mid); }
+.btn-ghost:hover { background: var(--bg-hover); color: var(--text-main); }
+.btn-lime { background: var(--taco-lime); color: black; }
+.btn-lime:hover { box-shadow: 0 0 10px rgba(57,255,20,0.4); }
+
+/* Edit result overlay */
+#edit-result-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(10,10,15,0.85);
+  z-index: 60;
+  display: none;
+  flex-direction: column;
+  padding: 20px;
+  gap: 12px;
+}
+
+.edit-result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.edit-result-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 2px;
+  color: var(--taco-lime);
+}
+
+.diff-view {
+  flex: 1;
+  overflow: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--text-main);
+}
+
+/* ════════════════════════════════════════════
+   TERMINAL PANEL
+   ════════════════════════════════════════════ */
+#terminal {
+  grid-area: terminal;
+  background: var(--bg-void);
+  border-top: 1px solid var(--border-dim);
+  border-right: 1px solid var(--border-dim);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.terminal-tabs {
+  display: flex;
+  align-items: center;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-dim);
+  padding: 0 12px;
+  gap: 8px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.terminal-tab {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.15s;
+}
+.terminal-tab.active { background: var(--bg-surface); color: var(--taco-lime); }
+.terminal-tab:hover { color: var(--text-main); }
+
+.terminal-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+#terminal-output {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--taco-lime);
+}
+
+.terminal-line { margin-bottom: 2px; }
+.terminal-line.error { color: var(--taco-orange); }
+.terminal-line.info  { color: var(--taco-cyan); }
+.terminal-line.dim   { color: var(--text-muted); }
+
+.terminal-input-row {
+  display: flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-top: 1px solid var(--border-dim);
+  gap: 8px;
+  flex-shrink: 0;
+}
+.terminal-prompt { color: var(--taco-orange); font-family: var(--font-mono); font-size: 12px; }
+#terminal-input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-bright);
+  caret-color: var(--taco-orange);
+}
+
+/* ════════════════════════════════════════════
+   AGENT PANEL (right side)
+   ════════════════════════════════════════════ */
+#agent-panel {
+  grid-area: agent;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border-dim);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.agent-panel-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-dim);
+  flex-shrink: 0;
+}
+
+.ap-tab {
+  flex: 1;
+  padding: 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--text-dim);
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.ap-tab:hover { color: var(--text-muted); }
+.ap-tab.active { color: var(--taco-orange); border-bottom-color: var(--taco-orange); }
+
+.ap-section {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ap-section.active { display: flex; }
+
+/* Chat interface */
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.message {
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 100%;
+  animation: msgIn 0.2s ease-out;
+}
+
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.message.user {
+  background: rgba(255,69,0,0.12);
+  border: 1px solid rgba(255,69,0,0.25);
+  color: var(--text-bright);
+  align-self: flex-end;
+  max-width: 88%;
+}
+
+.message.agent {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-mid);
+  color: var(--text-main);
+  align-self: flex-start;
+}
+
+.message-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.message-agent-name {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.message-model {
+  font-size: 9px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  background: var(--bg-raised);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.message pre {
+  background: var(--bg-deep);
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin: 6px 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--taco-lime);
+}
+
+.message code {
+  font-family: var(--font-mono);
+  background: var(--bg-raised);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 12px;
+  color: var(--taco-cyan);
+}
+
+/* streaming cursor */
+.streaming-cursor::after {
+  content: '▊';
+  animation: blink 0.7s step-end infinite;
+  color: var(--taco-orange);
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.typing-indicator {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 8px 12px;
+}
+.typing-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--taco-orange);
+  animation: typingDot 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingDot {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40%            { transform: scale(1); opacity: 1; }
+}
+
+.chat-input-area {
+  border-top: 1px solid var(--border-dim);
+  padding: 12px;
+  flex-shrink: 0;
+  background: var(--bg-panel);
+}
+
+.agent-selector {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.agent-chip {
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-mid);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  transition: all 0.15s;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.agent-chip:hover { opacity: 0.9; }
+.agent-chip.active { color: black !important; }
+
+.chat-textarea {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-bright);
+  resize: none;
+  outline: none;
+  min-height: 72px;
+  max-height: 140px;
+  line-height: 1.5;
+}
+.chat-textarea:focus { border-color: var(--taco-orange); box-shadow: 0 0 8px rgba(255,69,0,0.15); }
+
+.chat-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.chat-hints {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+}
+
+/* Taco Agent section */
+.taco-agent-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.taco-agent-header {
+  padding: 16px;
+  border-bottom: 1px solid var(--border-dim);
+  flex-shrink: 0;
+}
+
+.taco-agent-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 3px;
+  color: var(--taco-orange);
+  text-shadow: 0 0 20px rgba(255,69,0,0.4);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.taco-agent-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.taco-agent-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.taco-log-entry {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border-left: 3px solid var(--taco-orange);
+  animation: msgIn 0.2s ease-out;
+}
+
+.taco-log-entry.step   { border-left-color: var(--taco-cyan); }
+.taco-log-entry.plan   { border-left-color: var(--taco-purple); }
+.taco-log-entry.done   { border-left-color: var(--taco-lime); }
+.taco-log-entry.error  { border-left-color: var(--taco-orange); }
+.taco-log-entry.token  { background: var(--bg-deep); border-left-color: var(--text-dim); }
+
+.taco-log-icon { flex-shrink: 0; font-size: 14px; }
+.taco-log-content { flex: 1; color: var(--text-main); line-height: 1.5; word-break: break-word; }
+.taco-log-agent { font-size: 9px; color: var(--text-dim); margin-top: 2px; }
+
+.taco-input-area {
+  padding: 12px;
+  border-top: 1px solid var(--border-dim);
+  flex-shrink: 0;
+}
+
+.taco-textarea {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-bright);
+  resize: none;
+  outline: none;
+  min-height: 80px;
+  line-height: 1.5;
+}
+.taco-textarea:focus { border-color: var(--taco-orange); box-shadow: 0 0 12px rgba(255,69,0,0.2); }
+
+.taco-btn-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.taco-presets {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.preset-chip {
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  border: 1px solid var(--border-mid);
+  background: var(--bg-raised);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.preset-chip:hover { border-color: var(--taco-orange); color: var(--taco-orange); }
+
+.big-launch-btn {
+  padding: 8px 20px;
+  background: linear-gradient(135deg, var(--taco-orange), var(--taco-hot));
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 12px rgba(255,69,0,0.3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.big-launch-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(255,69,0,0.4);
+}
+.big-launch-btn:active { transform: translateY(0); }
+.big-launch-btn.running {
+  background: linear-gradient(135deg, #333, #444);
+  cursor: not-allowed;
+}
+
+/* ════════════════════════════════════════════
+   NOTIFICATIONS
+   ════════════════════════════════════════════ */
+#notifications {
+  position: fixed;
+  top: 50px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.notification {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: notifyIn 0.3s ease-out, notifyOut 0.3s ease-in 2.7s forwards;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  max-width: 280px;
+}
+.notification.success { border-left: 3px solid var(--taco-lime); }
+.notification.error   { border-left: 3px solid var(--taco-orange); }
+.notification.info    { border-left: 3px solid var(--taco-cyan); }
+
+@keyframes notifyIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes notifyOut {
+  to { opacity: 0; transform: translateX(20px); }
+}
+
+/* ════════════════════════════════════════════
+   LOADING OVERLAY
+   ════════════════════════════════════════════ */
+#loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-void);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  transition: opacity 0.5s;
+}
+
+.loading-logo {
+  font-family: var(--font-display);
+  font-size: 72px;
+  letter-spacing: 8px;
+  color: var(--taco-orange);
+  text-shadow: 0 0 60px rgba(255,69,0,0.6), 0 0 120px rgba(255,69,0,0.2);
+  animation: logoPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes logoPulse {
+  0%, 100% { opacity: 1; text-shadow: 0 0 60px rgba(255,69,0,0.6); }
+  50%       { opacity: 0.7; text-shadow: 0 0 100px rgba(255,69,0,0.9); }
+}
+
+.loading-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  letter-spacing: 2px;
+}
+
+.loading-bar-container {
+  width: 280px;
+  height: 3px;
+  background: var(--bg-surface);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.loading-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--taco-orange), var(--taco-hot));
+  border-radius: 2px;
+  animation: loadingBar 2s ease-in-out infinite;
+}
+
+@keyframes loadingBar {
+  0%   { width: 0%; margin-left: 0; }
+  50%  { width: 70%; margin-left: 15%; }
+  100% { width: 0%; margin-left: 100%; }
+}
+
+.loading-status {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+}
+
+/* ════════════════════════════════════════════
+   RESIZABLE panels (visual only)
+   ════════════════════════════════════════════ */
+.resize-handle {
+  background: transparent;
+  transition: background 0.2s;
+  cursor: col-resize;
+}
+.resize-handle:hover { background: rgba(255,69,0,0.3); }
+
+/* context menu */
+#ctx-menu {
+  display: none;
+  position: fixed;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  padding: 6px 0;
+  z-index: 500;
+  min-width: 180px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  animation: msgIn 0.15s ease-out;
+}
+.ctx-item {
+  padding: 7px 16px;
+  font-size: 12.5px;
+  cursor: pointer;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.1s;
+}
+.ctx-item:hover { background: var(--bg-hover); color: var(--taco-orange); }
+.ctx-separator { height: 1px; background: var(--border-dim); margin: 4px 0; }
+
+/* Scrollable token output in taco agent */
+.token-block {
+  background: var(--bg-deep);
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-main);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+  max-height: 300px;
+  overflow-y: auto;
+}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-overlay">
+  <div class="loading-logo">🌮 TACO IDE</div>
+  <div class="loading-subtitle">SPICY LOCAL AI CODING ENVIRONMENT</div>
+  <div class="loading-bar-container">
+    <div class="loading-bar"></div>
+  </div>
+  <div class="loading-status" id="loading-status">Connecting to Ollama...</div>
+</div>
+
+<!-- Notifications -->
+<div id="notifications"></div>
+
+<!-- Context Menu -->
+<div id="ctx-menu">
+  <div class="ctx-item" onclick="inlineEditSelected()">🔥 Edit with AI</div>
+  <div class="ctx-item" onclick="explainSelected()">💡 Explain Code</div>
+  <div class="ctx-item" onclick="quickFix()">🔧 Quick Fix</div>
+  <div class="ctx-separator"></div>
+  <div class="ctx-item" onclick="generateDocs()">📝 Generate Docs</div>
+  <div class="ctx-item" onclick="optimizeSelected()">⚡ Optimize</div>
+  <div class="ctx-item" onclick="addTests()">🧪 Add Tests</div>
+  <div class="ctx-separator"></div>
+  <div class="ctx-item" onclick="copySelected()">📋 Copy</div>
+</div>
+
+<!-- Main App -->
+<div id="app">
+
+  <!-- Titlebar -->
+  <div id="titlebar">
+    <div class="titlebar-logo">
+      <span>🌮</span>
+      TACO IDE
+    </div>
+    <div class="titlebar-separator"></div>
+    <div class="titlebar-menu">
+      <button class="menu-btn" onclick="newFile()">File</button>
+      <button class="menu-btn">Edit</button>
+      <button class="menu-btn" onclick="showView('git')">Git</button>
+      <button class="menu-btn">View</button>
+      <button class="menu-btn" onclick="showView('taco')">🌮 Agent</button>
+    </div>
+    <div class="titlebar-status">
+      <div class="status-dot" id="ollama-status-dot"></div>
+      <span class="status-text" id="ollama-status-text">Connecting...</span>
+      <span style="margin-left:10px;padding:4px 8px;border:1px solid var(--border-mid);border-radius:999px;font-size:10px;color:var(--text-bright);background:rgba(255,69,0,0.12)">🔌 Demo Mode - Mock AI Responses</span>
+      <div class="titlebar-separator"></div>
+      <button class="titlebar-btn btn-orange" onclick="triggerInlineEdit()">⚡ Edit (Ctrl+K)</button>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="sidebar-tabs">
+      <div class="sidebar-tab active" title="Files" onclick="switchSidebarTab('files', this)">📁</div>
+      <div class="sidebar-tab" title="Mission Control" onclick="switchSidebarTab('agents', this)">🎯</div>
+      <div class="sidebar-tab" title="Git" onclick="switchSidebarTab('git', this)">🌿</div>
+      <div class="sidebar-tab" title="Search" onclick="switchSidebarTab('search', this)">🔍</div>
+    </div>
+
+    <!-- Files Panel -->
+    <div class="sidebar-section active" id="sidebar-files">
+      <div class="sidebar-header">
+        Explorer
+        <div style="display:flex;gap:2px">
+          <button class="sidebar-icon-btn" onclick="newFile()" title="New File">+</button>
+          <button class="sidebar-icon-btn" onclick="loadDirectory()" title="Open Folder">📂</button>
+          <button class="sidebar-icon-btn" onclick="refreshFiles()" title="Refresh">↻</button>
+        </div>
+      </div>
+      <div class="path-input-row">
+        <input class="path-input" id="dir-path" value="/tmp/taco-project" placeholder="Project path..." />
+        <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="loadDirectory()">Go</button>
+      </div>
+      <div class="file-tree" id="file-tree">
+        <div style="padding:20px 14px;color:var(--text-dim);font-size:12px;text-align:center">
+          Enter a path and click Go to explore files
+        </div>
+      </div>
+    </div>
+
+    <!-- Mission Control -->
+    <div class="sidebar-section" id="sidebar-agents">
+      <div class="sidebar-header">Mission Control</div>
+      <div class="agent-grid">
+        <div class="agent-card" style="--agent-color:var(--agent-arch)" onclick="activateAgent('architect')">
+          <div class="agent-card-icon">🏛️</div>
+          <div class="agent-card-name">Architect</div>
+          <div class="agent-card-desc">System design & tech stack decisions</div>
+          <div class="agent-status" id="status-architect">Idle</div>
+        </div>
+        <div class="agent-card" style="--agent-color:var(--agent-coder)" onclick="activateAgent('coder')">
+          <div class="agent-card-icon">💻</div>
+          <div class="agent-card-name">Coder</div>
+          <div class="agent-card-desc">Production-grade code generation</div>
+          <div class="agent-status" id="status-coder">Idle</div>
+        </div>
+        <div class="agent-card" style="--agent-color:var(--agent-debug)" onclick="activateAgent('debugger')">
+          <div class="agent-card-icon">🐛</div>
+          <div class="agent-card-name">Debugger</div>
+          <div class="agent-card-desc">Root cause analysis & bug fixes</div>
+          <div class="agent-status" id="status-debugger">Idle</div>
+        </div>
+        <div class="agent-card" style="--agent-color:var(--agent-test)" onclick="activateAgent('tester')">
+          <div class="agent-card-icon">🧪</div>
+          <div class="agent-card-name">Tester</div>
+          <div class="agent-card-desc">Unit & integration test generation</div>
+          <div class="agent-status" id="status-tester">Idle</div>
+        </div>
+        <div class="agent-card" style="--agent-color:var(--agent-review)" onclick="activateAgent('reviewer')">
+          <div class="agent-card-icon">👁️</div>
+          <div class="agent-card-name">Reviewer</div>
+          <div class="agent-card-desc">Code review & security analysis</div>
+          <div class="agent-status" id="status-reviewer">Idle</div>
+        </div>
+        <div class="agent-card" style="--agent-color:var(--agent-opt)" onclick="activateAgent('optimizer')">
+          <div class="agent-card-icon">⚡</div>
+          <div class="agent-card-name">Optimizer</div>
+          <div class="agent-card-desc">Performance & code quality boost</div>
+          <div class="agent-status" id="status-optimizer">Idle</div>
+        </div>
+        <div class="agent-card" style="--agent-color:var(--agent-orc);grid-column:span 2" onclick="activateAgent('orchestrator')">
+          <div class="agent-card-icon">🎯</div>
+          <div class="agent-card-name">Orchestrator</div>
+          <div class="agent-card-desc">Coordinates all agents & manages workflow — the brains of the operation</div>
+          <div class="agent-status" id="status-orchestrator">Idle</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Git Panel -->
+    <div class="sidebar-section" id="sidebar-git">
+      <div class="sidebar-header">Git</div>
+      <div style="padding:16px;color:var(--text-muted);font-size:12px">
+        <div style="margin-bottom:12px">
+          <div style="color:var(--taco-lime);margin-bottom:8px">● main</div>
+          <div class="terminal-line dim">No git repo detected</div>
+        </div>
+        <button class="btn btn-ghost" style="width:100%;margin-bottom:6px" onclick="runGit('init')">git init</button>
+        <button class="btn btn-ghost" style="width:100%;margin-bottom:6px" onclick="runGit('status')">git status</button>
+        <button class="btn btn-ghost" style="width:100%" onclick="runGit('log')">git log</button>
+      </div>
+    </div>
+
+    <!-- Search Panel -->
+    <div class="sidebar-section" id="sidebar-search">
+      <div class="sidebar-header">Search</div>
+      <div style="padding:10px 12px">
+        <input class="path-input" style="width:100%" placeholder="Search in project..." id="project-search" oninput="searchProject(this.value)" />
+      </div>
+      <div class="file-tree" id="search-results">
+        <div style="padding:12px 14px;color:var(--text-dim);font-size:12px">Type to search...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editor -->
+  <div id="editor-area">
+    <!-- Tabs -->
+    <div class="tab-bar" id="tab-bar">
+      <div class="editor-tab active" id="tab-welcome" onclick="switchTab('welcome')">
+        <span>🌮</span>
+        <span>Welcome</span>
+      </div>
+    </div>
+
+    <!-- Monaco Container -->
+    <div id="monaco-container">
+      <!-- Welcome screen -->
+      <div id="welcome-screen" style="
+        position:absolute;inset:0;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;
+        background:var(--bg-deep);gap:20px;
+      ">
+        <div style="font-family:var(--font-display);font-size:64px;letter-spacing:8px;color:var(--taco-orange);text-shadow:0 0 60px rgba(255,69,0,0.5)">🌮 TACO IDE</div>
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--text-muted);letter-spacing:2px">LOCAL AI CODING SUPERPOWER — POWERED BY OLLAMA</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:500px;margin-top:12px">
+          <div onclick="newFile()" style="background:var(--bg-surface);border:1px solid var(--border-mid);border-radius:var(--radius-md);padding:16px;cursor:pointer;transition:all 0.2s" onmouseover="this.style.borderColor='var(--taco-orange)'" onmouseout="this.style.borderColor='var(--border-mid)'">
+            <div style="font-size:24px;margin-bottom:8px">📄</div>
+            <div style="font-weight:600;color:var(--text-bright);margin-bottom:4px">New File</div>
+            <div style="font-size:12px;color:var(--text-muted)">Start coding fresh</div>
+          </div>
+          <div onclick="loadDirectory()" style="background:var(--bg-surface);border:1px solid var(--border-mid);border-radius:var(--radius-md);padding:16px;cursor:pointer;transition:all 0.2s" onmouseover="this.style.borderColor='var(--taco-orange)'" onmouseout="this.style.borderColor='var(--border-mid)'">
+            <div style="font-size:24px;margin-bottom:8px">📂</div>
+            <div style="font-weight:600;color:var(--text-bright);margin-bottom:4px">Open Project</div>
+            <div style="font-size:12px;color:var(--text-muted)">Load a directory</div>
+          </div>
+          <div onclick="switchAgentTab('taco')" style="background:var(--bg-surface);border:1px solid var(--border-mid);border-radius:var(--radius-md);padding:16px;cursor:pointer;transition:all 0.2s;grid-column:span 2" onmouseover="this.style.borderColor='var(--taco-orange)'" onmouseout="this.style.borderColor='var(--border-mid)'">
+            <div style="font-size:24px;margin-bottom:8px">🌮</div>
+            <div style="font-weight:600;color:var(--text-bright);margin-bottom:4px">Taco Agent</div>
+            <div style="font-size:12px;color:var(--text-muted)">Describe what to build — AI does the rest autonomously</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--text-dim);font-family:var(--font-mono);margin-top:8px">
+          Ctrl+K — AI Edit | Ctrl+` — Terminal | Ctrl+Shift+P — Command Palette
+        </div>
+      </div>
+
+      <!-- Monaco editor (hidden until file opened) -->
+      <div id="monaco-editor" style="width:100%;height:100%;display:none"></div>
+
+      <!-- Inline Edit Overlay -->
+      <div id="inline-overlay">
+        <div class="inline-overlay-title">⚡ AI EDIT</div>
+        <textarea class="inline-input" id="inline-input" placeholder="What should I do with this code? e.g. 'Make this async', 'Add error handling', 'Convert to TypeScript'..." rows="3"></textarea>
+        <div class="inline-actions">
+          <div class="quick-action" onclick="setInlineInstruction('Make this 10x faster')">⚡ 10x faster</div>
+          <div class="quick-action" onclick="setInlineInstruction('Add proper error handling and logging')">🛡 Error handling</div>
+          <div class="quick-action" onclick="setInlineInstruction('Add type hints and docstrings')">📝 Add types</div>
+          <div class="quick-action" onclick="setInlineInstruction('Refactor into clean reusable functions')">🔧 Refactor</div>
+          <div class="quick-action" onclick="setInlineInstruction('Add comprehensive unit tests')">🧪 Add tests</div>
+          <div class="quick-action" onclick="setInlineInstruction('Convert to async/await pattern')">⏱ Make async</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" onclick="closeInlineOverlay()">Cancel</button>
+          <button class="btn btn-primary" onclick="executeInlineEdit()">🌮 Run Edit</button>
+        </div>
+      </div>
+
+      <!-- Edit Result Overlay -->
+      <div id="edit-result-overlay" style="display:none;position:absolute;inset:0;background:rgba(10,10,15,0.9);z-index:60;flex-direction:column;padding:20px;gap:12px">
+        <div class="edit-result-header">
+          <div class="edit-result-title">✅ AI EDIT COMPLETE</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-lime" onclick="acceptEdit()">✓ Accept</button>
+            <button class="btn btn-ghost" onclick="rejectEdit()">✗ Reject</button>
+            <button class="btn btn-ghost" onclick="editFurther()">↩ Edit More</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono)" id="edit-model-info"></div>
+        <div class="diff-view" id="diff-view"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terminal -->
+  <div id="terminal">
+    <div class="terminal-tabs">
+      <div class="terminal-tab active">TERMINAL</div>
+      <div class="terminal-tab" onclick="switchTerminalTab('output')">OUTPUT</div>
+      <div class="terminal-tab" onclick="switchTerminalTab('debug')">DEBUG</div>
+      <div class="terminal-actions">
+        <button class="sidebar-icon-btn" onclick="clearTerminal()" title="Clear">🗑</button>
+        <button class="sidebar-icon-btn" onclick="toggleTerminal()" title="Toggle">─</button>
+      </div>
+    </div>
+    <div id="terminal-output">
+      <div class="terminal-line dim">🌮 Taco IDE Terminal — Ready</div>
+      <div class="terminal-line dim">Type commands below or ask the AI agents to run them.</div>
+    </div>
+    <div class="terminal-input-row">
+      <span class="terminal-prompt">taco $</span>
+      <input id="terminal-input" placeholder="Enter command..." autocomplete="off" onkeydown="handleTerminalKey(event)" />
+    </div>
+  </div>
+
+  <!-- Agent Panel -->
+  <div id="agent-panel">
+    <div class="agent-panel-tabs">
+      <div class="ap-tab active" id="ap-tab-chat" onclick="switchAgentTab('chat')">Chat</div>
+      <div class="ap-tab" id="ap-tab-taco" onclick="switchAgentTab('taco')">🌮 Agent</div>
+      <div class="ap-tab" id="ap-tab-models" onclick="switchAgentTab('models')">Models</div>
+    </div>
+
+    <!-- Chat Section -->
+    <div class="ap-section active" id="ap-chat">
+      <div class="chat-messages" id="chat-messages">
+        <div class="message agent">
+          <div class="message-header">
+            <span class="message-agent-name" style="color:var(--taco-orange)">🌮 TACO</span>
+          </div>
+          <div>Hey! I'm Taco IDE's AI assistant. I can help you code, debug, architect, review, and more — all running locally on your machine. What are we building today? 🔥</div>
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="agent-selector" id="agent-selector">
+          <div class="agent-chip active" id="chip-orchestrator" style="--c:var(--taco-pink)" onclick="selectAgent('orchestrator', this)">🎯 Auto</div>
+          <div class="agent-chip" id="chip-architect" onclick="selectAgent('architect', this)">🏛️ Arch</div>
+          <div class="agent-chip" id="chip-coder" onclick="selectAgent('coder', this)">💻 Code</div>
+          <div class="agent-chip" id="chip-debugger" onclick="selectAgent('debugger', this)">🐛 Debug</div>
+          <div class="agent-chip" id="chip-reviewer" onclick="selectAgent('reviewer', this)">👁️ Review</div>
+          <div class="agent-chip" id="chip-creative" onclick="selectAgent('creative', this)">🎨 Create</div>
+        </div>
+        <textarea class="chat-textarea" id="chat-input"
+          placeholder="Ask anything... (Shift+Enter for new line)"
+          onkeydown="handleChatKey(event)"></textarea>
+        <div class="chat-bottom-row">
+          <span class="chat-hints">Enter to send • Shift+Enter for newline</span>
+          <button class="btn btn-primary" onclick="sendChatMessage()" id="chat-send-btn">Send 🌮</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Taco Agent Section -->
+    <div class="ap-section" id="ap-taco">
+      <div class="taco-agent-area">
+        <div class="taco-agent-header">
+          <div class="taco-agent-title">
+            <span>🌮</span> TACO AGENT
+          </div>
+          <div class="taco-agent-subtitle">Autonomous multi-agent task execution — describe, launch, done</div>
+        </div>
+
+        <div class="taco-agent-log" id="taco-log">
+          <div style="padding:20px;text-align:center;color:var(--text-dim);font-size:12px">
+            🌮 Describe a task and launch the agent swarm.<br>
+            <span style="color:var(--text-dim);font-size:11px">e.g. "Build a FastAPI REST API with auth and PostgreSQL"</span>
+          </div>
+        </div>
+
+        <div class="taco-input-area">
+          <textarea class="taco-textarea" id="taco-input"
+            placeholder="Describe what to build... e.g. 'Create a full-stack todo app with React frontend, FastAPI backend, and SQLite database'">
+          </textarea>
+          <div class="taco-btn-row">
+            <div class="taco-presets">
+              <div class="preset-chip" onclick="setTacoPreset('Build a FastAPI REST API with authentication')">API + Auth</div>
+              <div class="preset-chip" onclick="setTacoPreset('Create a Python CLI tool with argparse and rich')">CLI Tool</div>
+              <div class="preset-chip" onclick="setTacoPreset('Debug this code and fix all issues')">Debug All</div>
+              <div class="preset-chip" onclick="setTacoPreset('Review this code for security vulnerabilities')">Security Review</div>
+            </div>
+            <button class="big-launch-btn" id="taco-launch-btn" onclick="launchTacoAgent()">
+              LAUNCH 🌮
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Models Section -->
+    <div class="ap-section" id="ap-models">
+      <div style="padding:16px;overflow-y:auto">
+        <div class="sidebar-header" style="padding:0 0 12px 0">OLLAMA MODELS</div>
+        <div id="models-list">
+          <div style="color:var(--text-muted);font-size:12px">Loading models...</div>
+        </div>
+        <div style="margin-top:20px">
+          <div class="sidebar-header" style="padding:0 0 10px 0">MODEL ROUTING</div>
+          <div id="routing-table" style="font-size:11px;font-family:var(--font-mono);display:flex;flex-direction:column;gap:4px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// TACO IDE — Frontend Engine
+// ══════════════════════════════════════════════════════════════
+
+const API = 'mock://taco-ide-demo';
+const DEMO_MODE = true;
+let monacoEditor = null;
+let monacoLoaded = false;
+let currentAgent = 'orchestrator';
+let openFiles = {}; // {path: {content, model, language}}
+let activeFile = null;
+let pendingEditResult = null;
+let ws = null;
+let tacoWs = null;
+let currentTokenTarget = null;
+let isStreaming = false;
+let terminalHistory = [];
+let historyIndex = -1;
+
+const mockProjectFiles = {
+  '/tmp/taco-project/app.py': `from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+def read_root():
+    return {"message": "Hello from Taco IDE demo"}
+`,
+  '/tmp/taco-project/utils/helpers.py': `def slugify(text: str) -> str:
+    return text.lower().replace(" ", "-")
+`,
+  '/tmp/taco-project/static-demo.js': `export function greet(name) {
+  return \`Hello, \${name}!\`;
+}
+`,
+  '/tmp/taco-project/README.md': `# Taco IDE Demo
+
+This static build uses mock AI responses and an in-memory file system.
+`,
+};
+
+function normalizeMockPath(path = '') {
+  if (!path) return '/tmp/taco-project';
+  const normalized = String(path).replace(/\\/g, '/');
+  return normalized.endsWith('/') && normalized.length > 1 ? normalized.slice(0, -1) : normalized;
+}
+
+function guessModelForAgent(agent = 'orchestrator') {
+  const profiles = {
+    orchestrator: 'demo-orchestrator',
+    architect: 'demo-architect',
+    coder: 'demo-coder',
+    debugger: 'demo-debugger',
+    tester: 'demo-tester',
+    reviewer: 'demo-reviewer',
+    optimizer: 'demo-optimizer',
+    creative: 'demo-creative',
+  };
+  return profiles[agent] || 'demo-generalist';
+}
+
+function makeMockResponse(data, ok = true) {
+  return Promise.resolve({
+    ok,
+    status: ok ? 200 : 500,
+    json: async () => data,
+    text: async () => JSON.stringify(data),
+  });
+}
+
+function listMockDirectory(path) {
+  const basePath = normalizeMockPath(path);
+  const prefix = `${basePath}/`;
+  const directories = new Map();
+  const files = [];
+
+  Object.entries(mockProjectFiles).forEach(([filePath, content]) => {
+    const normalizedFile = normalizeMockPath(filePath);
+    if (normalizedFile === basePath) {
+      files.push({
+        name: normalizedFile.split('/').pop(),
+        path: normalizedFile,
+        type: 'file',
+        size: content.length,
+      });
+      return;
+    }
+    if (!normalizedFile.startsWith(prefix)) return;
+    const remainder = normalizedFile.slice(prefix.length);
+    if (!remainder) return;
+    const [head, ...tail] = remainder.split('/');
+    if (tail.length) {
+      const dirPath = `${basePath}/${head}`;
+      if (!directories.has(dirPath)) {
+        directories.set(dirPath, { name: head, path: dirPath, type: 'directory' });
+      }
+    } else {
+      files.push({ name: head, path: normalizedFile, type: 'file', size: content.length });
+    }
+  });
+
+  return [...directories.values(), ...files].sort((a, b) => {
+    if (a.type !== b.type) return a.type === 'directory' ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+async function handleMockApiRequest(url, options = {}) {
+  const fullUrl = typeof url === 'string' ? url : url?.url || '';
+  const parsedUrl = new URL(fullUrl, window.location.href);
+  const endpoint = parsedUrl.pathname.replace(/^.*?(\/api\/)/, '/api/');
+  const method = (options.method || 'GET').toUpperCase();
+  const body = typeof options.body === 'string' ? JSON.parse(options.body || '{}') : (options.body || {});
+
+  if (endpoint === '/api/health') {
+    return makeMockResponse({
+      status: 'ok',
+      demo: true,
+      models_available: ['demo-orchestrator', 'demo-coder', 'demo-reviewer'],
+    });
+  }
+
+  if (endpoint === '/api/models') {
+    return makeMockResponse({
+      demo: true,
+      models: ['demo-orchestrator', 'demo-coder', 'demo-reviewer', 'demo-terminal'],
+      profiles: {
+        orchestrator: { model: 'demo-orchestrator' },
+        coder: { model: 'demo-coder' },
+        reviewer: { model: 'demo-reviewer' },
+        terminal: { model: 'demo-terminal' },
+      },
+    });
+  }
+
+  if (endpoint === '/api/file' && method === 'POST') {
+    const targetPath = normalizeMockPath(body.path);
+    if (body.operation === 'list') {
+      return makeMockResponse({ items: listMockDirectory(targetPath) });
+    }
+    if (body.operation === 'read') {
+      const content = mockProjectFiles[targetPath] ?? `# Mock file\n# ${targetPath}\n`;
+      mockProjectFiles[targetPath] = content;
+      return makeMockResponse({ content, message: `Loaded ${targetPath}` });
+    }
+    if (body.operation === 'write') {
+      mockProjectFiles[targetPath] = body.content || '';
+      return makeMockResponse({ success: true, message: `Saved ${targetPath}` });
+    }
+  }
+
+  if (endpoint === '/api/inline-edit' && method === 'POST') {
+    const originalCode = body.code || '';
+    const prompt = body.instruction || 'No instruction provided';
+    const editedCode = `${originalCode}${originalCode.endsWith('\n') ? '' : '\n'}// Mock AI edit: ${prompt}`;
+    return makeMockResponse({
+      editedCode,
+      result: editedCode,
+      model: 'demo-coder',
+      message: 'Mock inline edit complete',
+    });
+  }
+
+  if (endpoint === '/api/complete' && method === 'POST') {
+    return makeMockResponse({
+      completion: '// Mock autocomplete suggestion',
+      result: '// Mock autocomplete suggestion',
+    });
+  }
+
+  if (endpoint === '/api/explain' && method === 'POST') {
+    return makeMockResponse({
+      explanation: 'This code does X and Y (mock explanation).',
+      model: 'demo-reviewer',
+    });
+  }
+
+  if (endpoint === '/api/agent/run' && method === 'POST') {
+    const agent = body.agent || 'orchestrator';
+    const output = `Mock agent output for task: ${body.task || 'Untitled task'}`;
+    return makeMockResponse({
+      agent,
+      model: guessModelForAgent(agent),
+      output,
+      result: output,
+    });
+  }
+
+  if (endpoint === '/api/terminal' && method === 'POST') {
+    const output = `$ mock command executed\n${body.command || ''}`.trim();
+    return makeMockResponse({
+      output,
+      stdout: null,
+      stderr: null,
+      error: null,
+      blocked: false,
+    });
+  }
+
+  return makeMockResponse({ message: 'Mock response from Taco IDE demo' });
+}
+
+if (DEMO_MODE) {
+  const nativeFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function mockAwareFetch(url, options) {
+    const requestUrl = typeof url === 'string' ? url : url?.url || '';
+    if (requestUrl.startsWith('mock://') || requestUrl.includes('/api/')) {
+      return handleMockApiRequest(requestUrl, options);
+    }
+    if (nativeFetch) return nativeFetch(url, options);
+    return Promise.reject(new Error(`No fetch available for ${requestUrl}`));
+  };
+
+  class MockWebSocket {
+    static CONNECTING = 0;
+    static OPEN = 1;
+    static CLOSING = 2;
+    static CLOSED = 3;
+
+    constructor(url) {
+      this.url = url;
+      this.readyState = MockWebSocket.CONNECTING;
+      this.onopen = null;
+      this.onmessage = null;
+      this.onerror = null;
+      this.onclose = null;
+
+      setTimeout(() => {
+        this.readyState = MockWebSocket.OPEN;
+        this.onopen?.({ type: 'open', target: this });
+        this.emitInitialMessages();
+      }, 80);
+    }
+
+    send(payload) {
+      const data = this.safeParse(payload);
+      if (this.url.includes('/ws/chat')) {
+        this.simulateChatConversation(data);
+      }
+      if (this.url.includes('/ws/taco-agent')) {
+        this.simulateTacoAgentRun(data);
+      }
+    }
+
+    close() {
+      this.readyState = MockWebSocket.CLOSED;
+      this.onclose?.({ type: 'close', target: this });
+    }
+
+    safeParse(payload) {
+      try { return JSON.parse(payload); } catch { return {}; }
+    }
+
+    emit(data, delay = 0) {
+      setTimeout(() => {
+        if (this.readyState !== MockWebSocket.OPEN) return;
+        this.onmessage?.({ data: JSON.stringify(data) });
+      }, delay);
+    }
+
+    emitInitialMessages() {
+      if (this.url.includes('/ws/chat')) {
+        this.emit({ type: 'start', agent: 'orchestrator', model: 'demo-orchestrator' }, 140);
+        this.emit({ type: 'token', content: 'Orchestrator: Planning task...\n' }, 260);
+        this.emit({ type: 'token', content: 'Coder: Generating code...\n' }, 420);
+        this.emit({ type: 'token', content: 'Reviewer: Code looks good!' }, 580);
+        this.emit({ type: 'done' }, 760);
+      }
+    }
+
+    simulateChatConversation(data) {
+      const message = data.message || 'demo request';
+      this.emit({ type: 'start', agent: data.agent || 'orchestrator', model: guessModelForAgent(data.agent) }, 120);
+      this.emit({ type: 'token', content: `Mock response for: ${message}\n` }, 260);
+      this.emit({ type: 'token', content: 'Orchestrator: Planning task...\nCoder: Generating code...\nReviewer: Code looks good!' }, 460);
+      this.emit({ type: 'done' }, 700);
+    }
+
+    simulateTacoAgentRun(data) {
+      const prompt = data.prompt || 'demo task';
+      this.emit({ type: 'step', content: 'Orchestrator: Planning task...', agent: 'orchestrator' }, 140);
+      this.emit({
+        type: 'plan',
+        content: JSON.stringify({
+          steps: [
+            { step: 1, agent: 'orchestrator', task: `Break down task: ${prompt}` },
+            { step: 2, agent: 'coder', task: 'Generate code changes' },
+            { step: 3, agent: 'reviewer', task: 'Review generated output' },
+          ],
+        }),
+      }, 280);
+      this.emit({ type: 'step', content: 'Coder: Generating code...', agent: 'coder' }, 440);
+      this.emit({ type: 'token', content: 'Creating a mock implementation...\n' }, 580);
+      this.emit({ type: 'step', content: 'Reviewer: Code looks good!', agent: 'reviewer' }, 760);
+      this.emit({ type: 'done', content: `Mock agent output for task: ${prompt}` }, 940);
+    }
+  }
+
+  window.WebSocket = MockWebSocket;
+}
+
+// ── Agent colors ─────────────────────────────────────────────
+const AGENT_COLORS = {
+  orchestrator: 'var(--taco-pink)',
+  architect:    'var(--agent-arch)',
+  coder:        'var(--agent-coder)',
+  debugger:     'var(--agent-debug)',
+  tester:       'var(--agent-test)',
+  reviewer:     'var(--agent-review)',
+  optimizer:    'var(--agent-opt)',
+  creative:     'var(--taco-purple)',
+};
+
+const AGENT_ICONS = {
+  orchestrator: '🎯', architect: '🏛️', coder: '💻',
+  debugger: '🐛', tester: '🧪', reviewer: '👁️',
+  optimizer: '⚡', creative: '🎨',
+};
+
+// ── Init ─────────────────────────────────────────────────────
+async function init() {
+  setLoadingStatus('Loading Monaco Editor...');
+  await loadMonaco();
+  setLoadingStatus('Connecting to Ollama...');
+  await checkOllama();
+  setLoadingStatus('Initializing WebSocket...');
+  connectWebSocket();
+  setLoadingStatus('Ready! 🌮');
+  await new Promise(r => setTimeout(r, 600));
+  document.getElementById('loading-overlay').style.opacity = '0';
+  await new Promise(r => setTimeout(r, 500));
+  document.getElementById('loading-overlay').style.display = 'none';
+  loadModelsPanel();
+}
+
+function setLoadingStatus(msg) {
+  document.getElementById('loading-status').textContent = msg;
+}
+
+// ── Monaco ────────────────────────────────────────────────────
+function loadMonaco() {
+  return new Promise(resolve => {
+    require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.47.0/min/vs' }});
+    require(['vs/editor/editor.main'], () => {
+      // Define Taco Dark theme
+      monaco.editor.defineTheme('taco-dark', {
+        base: 'vs-dark',
+        inherit: true,
+        rules: [
+          { token: 'comment',        foreground: '505080', fontStyle: 'italic' },
+          { token: 'keyword',        foreground: 'ff4500', fontStyle: 'bold' },
+          { token: 'string',         foreground: '39ff14' },
+          { token: 'number',         foreground: 'ffd700' },
+          { token: 'type',           foreground: '00e5ff' },
+          { token: 'function',       foreground: 'ff6b35' },
+          { token: 'variable',       foreground: 'c8c8e8' },
+          { token: 'class',          foreground: 'bf5fff', fontStyle: 'bold' },
+          { token: 'identifier',     foreground: 'c8c8e8' },
+          { token: 'operator',       foreground: 'ff4500' },
+          { token: 'delimiter',      foreground: '6868a0' },
+        ],
+        colors: {
+          'editor.background':            '#0f0f1a',
+          'editor.foreground':            '#c8c8e8',
+          'editorLineNumber.foreground':  '#3a3a60',
+          'editorLineNumber.activeForeground': '#ff4500',
+          'editor.selectionBackground':   '#ff450033',
+          'editor.lineHighlightBackground': '#13131f',
+          'editorCursor.foreground':      '#ff4500',
+          'editor.inactiveSelectionBackground': '#ff450015',
+          'editorWidget.background':      '#13131f',
+          'editorSuggestWidget.background': '#13131f',
+          'editorSuggestWidget.border':   '#2a2a4a',
+          'editorSuggestWidget.selectedBackground': '#1a1a2e',
+          'scrollbar.shadow':             '#00000000',
+          'scrollbarSlider.background':   '#2a2a4a60',
+          'scrollbarSlider.hoverBackground': '#ff450060',
+          'minimap.background':           '#0a0a0f',
+        },
+      });
+
+      monacoEditor = monaco.editor.create(document.getElementById('monaco-editor'), {
+        theme: 'taco-dark',
+        language: 'python',
+        fontSize: 13.5,
+        fontFamily: "'JetBrains Mono', monospace",
+        fontLigatures: true,
+        lineHeight: 22,
+        minimap: { enabled: true, scale: 0.8 },
+        scrollBeyondLastLine: false,
+        wordWrap: 'on',
+        automaticLayout: true,
+        cursorBlinking: 'smooth',
+        cursorSmoothCaretAnimation: 'on',
+        renderLineHighlight: 'line',
+        smoothScrolling: true,
+        padding: { top: 12, bottom: 12 },
+        suggestOnTriggerCharacters: true,
+        acceptSuggestionOnEnter: 'on',
+        tabSize: 4,
+        insertSpaces: true,
+        formatOnPaste: true,
+        formatOnType: true,
+        bracketPairColorization: { enabled: true },
+        guides: { bracketPairs: true, indentation: true },
+        value: '',
+      });
+      window.monacoEditor = monacoEditor;
+
+      // Right-click context menu
+      monacoEditor.onContextMenu(e => {
+        e.event.stopPropagation();
+        e.event.preventDefault();
+        showCtxMenu(e.event.posx, e.event.posy);
+      });
+
+      // Ctrl+K binding
+      monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyK, () => {
+        triggerInlineEdit();
+      });
+
+      // Auto-save on change
+      monacoEditor.onDidChangeModelContent(() => {
+        if (activeFile && openFiles[activeFile]) {
+          openFiles[activeFile].content = monacoEditor.getValue();
+          markTabModified(activeFile, true);
+        }
+      });
+
+      monacoLoaded = true;
+      resolve();
+    });
+  });
+}
+
+// ── Ollama Health ────────────────────────────────────────────
+async function checkOllama() {
+  try {
+    const res = await fetch(`${API}/api/health`);
+    const data = await res.json();
+    document.getElementById('ollama-status-dot').style.background = 'var(--taco-lime)';
+    document.getElementById('ollama-status-dot').style.boxShadow = '0 0 8px var(--taco-lime)';
+    document.getElementById('ollama-status-text').textContent = `Demo AI: ${data.models_available.length} mock models`;
+    return data;
+  } catch(e) {
+    document.getElementById('ollama-status-dot').style.background = 'var(--taco-orange)';
+    document.getElementById('ollama-status-text').textContent = 'Demo AI: Mock mode';
+    notify('⚠️ Demo mode is using local mock AI responses.', 'info');
+    return null;
+  }
+}
+
+// ── WebSocket ─────────────────────────────────────────────────
+function connectWebSocket() {
+  try {
+    ws = new WebSocket(`ws://demo.taco/ws/chat`);
+    ws.onmessage = handleChatWSMessage;
+    ws.onerror = () => { ws = null; };
+    ws.onclose = () => { ws = null; setTimeout(connectWebSocket, 3000); };
+  } catch(e) {}
+}
+
+function connectTacoWS() {
+  return new Promise(resolve => {
+    try {
+      tacoWs = new WebSocket(`ws://demo.taco/ws/taco-agent`);
+      tacoWs.onopen = resolve;
+      tacoWs.onerror = () => resolve();
+    } catch(e) { resolve(); }
+  });
+}
+
+function handleFileUpdated(path) {
+  notify(`✨ Agent updated file: ${path.split('/').pop()}`, 'success');
+  loadDirectory(); // Refresh the directory tree
+  if (openFiles[path]) {
+    fetch(`${API}/api/file`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path, operation: 'read'}),
+    }).then(res => res.json()).then(data => {
+      openFiles[path].content = data.content;
+      if (activeFile === path && window.monacoEditor) {
+        // preserve cursor position if possible, but for simplicity we set value
+        const cursor = window.monacoEditor.getPosition();
+        window.monacoEditor.setValue(data.content);
+        if (cursor) window.monacoEditor.setPosition(cursor);
+        markTabModified(path, false);
+      }
+    });
+  } else {
+    openFile(path); // Auto-open new files created by the agent
+  }
+}
+
+function handleChatWSMessage(e) {
+  const data = JSON.parse(e.data);
+  if (data.type === 'start') {
+    isStreaming = true;
+    currentTokenTarget = addAgentMessage('', data.agent, data.model);
+  } else if (data.type === 'token' && currentTokenTarget) {
+    appendToMessage(currentTokenTarget, data.content);
+  } else if (data.type === 'file_updated') {
+    handleFileUpdated(data.path);
+  } else if (data.type === 'done') {
+    isStreaming = false;
+    if (currentTokenTarget) currentTokenTarget.classList.remove('streaming-cursor');
+    currentTokenTarget = null;
+    document.getElementById('chat-send-btn').textContent = 'Send 🌮';
+    updateAgentStatus(currentAgent, 'Idle');
+  } else if (data.type === 'error') {
+    addAgentMessage(`Error: ${data.message}`, 'system', '');
+    isStreaming = false;
+  }
+}
+
+// ── File Explorer ────────────────────────────────────────────
+async function loadDirectory() {
+  const path = document.getElementById('dir-path').value.trim();
+  try {
+    const res = await fetch(`${API}/api/file`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path, operation: 'list'}),
+    });
+    const data = await res.json();
+    renderFileTree(data.items || [], path);
+  } catch(e) {
+    notify('Failed to load directory', 'error');
+  }
+}
+
+function refreshFiles() { loadDirectory(); }
+
+function renderFileTree(items, basePath) {
+  const tree = document.getElementById('file-tree');
+  if (!items.length) {
+    tree.innerHTML = '<div style="padding:16px 14px;color:var(--text-dim);font-size:12px">Directory is empty</div>';
+    return;
+  }
+  const icons = {
+    py:'🐍', js:'💛', ts:'💙', jsx:'💛', tsx:'💙', html:'🌐', css:'🎨',
+    json:'📦', md:'📝', txt:'📄', sh:'⚙️', go:'💠', rs:'🦀', yaml:'⚙️', yml:'⚙️',
+    toml:'⚙️', lock:'🔒', gitignore:'🙈', env:'🔑', sql:'🗃️', csv:'📊',
+  };
+  tree.innerHTML = items.map(item => {
+    const ext = item.name.split('.').pop().toLowerCase();
+    const icon = item.type === 'directory' ? '📁' : (icons[ext] || '📄');
+    return `<div class="file-item ${item.type === 'directory' ? 'directory' : ''}"
+      onclick="${item.type === 'directory' ? `openSubDir('${item.path}')` : `openFile('${item.path}')`}">
+      <span class="file-icon">${icon}</span>
+      <span class="file-name" title="${item.name}">${item.name}</span>
+      ${item.type === 'file' ? `<span style="margin-left:auto;font-size:10px;color:var(--text-dim)">${formatSize(item.size)}</span>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function openSubDir(path) {
+  document.getElementById('dir-path').value = path;
+  loadDirectory();
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes}B`;
+  if (bytes < 1024*1024) return `${(bytes/1024).toFixed(1)}K`;
+  return `${(bytes/1024/1024).toFixed(1)}M`;
+}
+
+async function openFile(path) {
+  try {
+    if (openFiles[path]) {
+      switchToFile(path);
+      return;
+    }
+    const res = await fetch(`${API}/api/file`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path, operation: 'read'}),
+    });
+    const data = await res.json();
+    const lang = detectLanguage(path);
+    openFiles[path] = { content: data.content, language: lang, modified: false };
+    addTab(path);
+    switchToFile(path);
+  } catch(e) {
+    notify(`Failed to open ${path}`, 'error');
+  }
+}
+
+function detectLanguage(path) {
+  const ext = path.split('.').pop().toLowerCase();
+  const map = { py:'python', js:'javascript', ts:'typescript', jsx:'javascript',
+    tsx:'typescript', html:'html', css:'css', json:'json', md:'markdown',
+    sh:'shell', go:'go', rs:'rust', yaml:'yaml', yml:'yaml', toml:'toml', sql:'sql',
+    cpp:'cpp', c:'c', java:'java', rb:'ruby', php:'php', };
+  return map[ext] || 'plaintext';
+}
+
+function addTab(path) {
+  const name = path.split('/').pop();
+  const tabBar = document.getElementById('tab-bar');
+  const tab = document.createElement('div');
+  tab.className = 'editor-tab';
+  tab.id = `tab-${btoa(path)}`;
+  tab.innerHTML = `<span>${getFileIcon(name)}</span><span>${name}</span><button class="tab-close" onclick="closeTab('${path}',event)">×</button>`;
+  tab.onclick = () => switchToFile(path);
+  tabBar.appendChild(tab);
+}
+
+function getFileIcon(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const icons = { py:'🐍', js:'💛', ts:'💙', html:'🌐', css:'🎨', json:'📦', md:'📝', go:'💠', rs:'🦀' };
+  return icons[ext] || '📄';
+}
+
+function switchToFile(path) {
+  // Deactivate all tabs
+  document.querySelectorAll('.editor-tab').forEach(t => t.classList.remove('active'));
+  const tab = document.getElementById(`tab-${btoa(path)}`);
+  if (tab) tab.classList.add('active');
+
+  // Hide welcome, show editor
+  document.getElementById('welcome-screen').style.display = 'none';
+  document.getElementById('monaco-editor').style.display = 'block';
+
+  // Set content
+  activeFile = path;
+  const file = openFiles[path];
+  if (monacoEditor && file) {
+    monaco.editor.setModelLanguage(monacoEditor.getModel(), file.language);
+    monacoEditor.setValue(file.content);
+  }
+
+  // Highlight in file tree
+  document.querySelectorAll('.file-item').forEach(el => el.classList.remove('active'));
+  const name = path.split('/').pop();
+  document.querySelectorAll('.file-item .file-name').forEach(el => {
+    if (el.textContent === name) el.closest('.file-item')?.classList.add('active');
+  });
+}
+
+function switchTab(id) {
+  if (id === 'welcome') {
+    document.querySelectorAll('.editor-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-welcome').classList.add('active');
+    document.getElementById('welcome-screen').style.display = 'flex';
+    document.getElementById('monaco-editor').style.display = 'none';
+    activeFile = null;
+  }
+}
+
+function closeTab(path, e) {
+  e.stopPropagation();
+  const tab = document.getElementById(`tab-${btoa(path)}`);
+  if (tab) tab.remove();
+  delete openFiles[path];
+  if (activeFile === path) {
+    const remaining = Object.keys(openFiles);
+    if (remaining.length > 0) switchToFile(remaining[remaining.length - 1]);
+    else switchTab('welcome');
+  }
+}
+
+function markTabModified(path, modified) {
+  const tab = document.getElementById(`tab-${btoa(path)}`);
+  if (tab) {
+    if (modified) tab.classList.add('modified');
+    else tab.classList.remove('modified');
+  }
+}
+
+async function saveCurrentFile() {
+  if (!activeFile || !openFiles[activeFile]) return;
+  const content = monacoEditor ? monacoEditor.getValue() : openFiles[activeFile].content;
+  try {
+    await fetch(`${API}/api/file`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path: activeFile, operation: 'write', content}),
+    });
+    openFiles[activeFile].content = content;
+    markTabModified(activeFile, false);
+    notify(`✅ Saved ${activeFile.split('/').pop()}`, 'success');
+  } catch(e) {
+    notify('Failed to save file', 'error');
+  }
+}
+
+function newFile() {
+  const name = prompt('File name:', 'untitled.py');
+  if (!name) return;
+  const path = `/tmp/taco-project/${name}`;
+  openFiles[path] = { content: `# ${name}\n`, language: detectLanguage(name), modified: true };
+  addTab(path);
+  switchToFile(path);
+  notify(`📄 Created ${name}`, 'info');
+}
+
+// ── Inline Edit ──────────────────────────────────────────────
+function triggerInlineEdit() {
+  if (!monacoEditor) return;
+  const overlay = document.getElementById('inline-overlay');
+  overlay.style.display = 'block';
+  overlay.style.top = '80px';
+  overlay.style.left = '80px';
+  document.getElementById('inline-input').focus();
+  document.getElementById('inline-input').value = '';
+}
+
+function closeInlineOverlay() {
+  document.getElementById('inline-overlay').style.display = 'none';
+}
+
+function setInlineInstruction(text) {
+  document.getElementById('inline-input').value = text;
+  document.getElementById('inline-input').focus();
+}
+
+async function executeInlineEdit() {
+  if (!monacoEditor) return;
+  const instruction = document.getElementById('inline-input').value.trim();
+  if (!instruction) return;
+
+  const selection = monacoEditor.getSelection();
+  const model = monacoEditor.getModel();
+  const code = model.getValueInRange(selection) || monacoEditor.getValue();
+  const language = activeFile ? detectLanguage(activeFile) : 'python';
+
+  closeInlineOverlay();
+  notify('🌮 AI editing...', 'info');
+
+  try {
+    const res = await fetch(`${API}/api/inline-edit`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ code, instruction, language, filename: activeFile || '' }),
+    });
+    const data = await res.json();
+    const editedCode = data.editedCode || data.result || code;
+
+    // Show result overlay
+    pendingEditResult = { original: code, result: editedCode, selection, model: data.model };
+    const overlay = document.getElementById('edit-result-overlay');
+    overlay.style.display = 'flex';
+    document.getElementById('diff-view').textContent = editedCode;
+    document.getElementById('edit-model-info').textContent = `Model: ${data.model} | Instruction: "${instruction}"`;
+  } catch(e) {
+    notify('Edit failed — is the backend running?', 'error');
+  }
+}
+
+function acceptEdit() {
+  if (!pendingEditResult || !monacoEditor) return;
+  const { result, selection } = pendingEditResult;
+  monacoEditor.executeEdits('taco-ai', [{
+    range: selection,
+    text: result,
+    forceMoveMarkers: true,
+  }]);
+  document.getElementById('edit-result-overlay').style.display = 'none';
+  pendingEditResult = null;
+  notify('✅ Edit accepted!', 'success');
+}
+
+function rejectEdit() {
+  document.getElementById('edit-result-overlay').style.display = 'none';
+  pendingEditResult = null;
+  notify('✗ Edit rejected', 'info');
+}
+
+function editFurther() {
+  document.getElementById('edit-result-overlay').style.display = 'none';
+  if (pendingEditResult) {
+    triggerInlineEdit();
+  }
+}
+
+// ── Context Menu actions ──────────────────────────────────────
+function showCtxMenu(x, y) {
+  const menu = document.getElementById('ctx-menu');
+  menu.style.display = 'block';
+  menu.style.left = x + 'px';
+  menu.style.top = y + 'px';
+}
+
+document.addEventListener('click', () => {
+  document.getElementById('ctx-menu').style.display = 'none';
+});
+
+async function inlineEditSelected() {
+  triggerInlineEdit();
+}
+
+async function explainSelected() {
+  if (!monacoEditor) return;
+  const sel = monacoEditor.getSelection();
+  const code = monacoEditor.getModel().getValueInRange(sel) || monacoEditor.getValue().slice(0, 2000);
+  const lang = activeFile ? detectLanguage(activeFile) : 'python';
+
+  switchAgentTab('chat');
+  addUserMessage('Explain this code:\n```' + lang + '\n' + code.slice(0, 500) + '\n```');
+
+  try {
+    const res = await fetch(`${API}/api/explain`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ code, language: lang }),
+    });
+    const data = await res.json();
+    const msg = addAgentMessage('', 'orchestrator', data.model);
+    appendToMessage(msg, data.explanation);
+  } catch(e) {
+    notify('Explain failed', 'error');
+  }
+}
+
+function quickFix()       { setInlineInstruction('Fix all bugs and errors in this code'); executeInlineEdit(); }
+function generateDocs()   { setInlineInstruction('Add comprehensive docstrings and inline comments'); executeInlineEdit(); }
+function optimizeSelected() { setInlineInstruction('Optimize for performance and reduce time complexity'); executeInlineEdit(); }
+function addTests()       { setInlineInstruction('Generate comprehensive unit tests for this code'); executeInlineEdit(); }
+function copySelected() {
+  if (!monacoEditor) return;
+  const sel = monacoEditor.getSelection();
+  const code = monacoEditor.getModel().getValueInRange(sel) || monacoEditor.getValue();
+  navigator.clipboard.writeText(code);
+  notify('Copied to clipboard!', 'info');
+}
+
+// ── Chat ──────────────────────────────────────────────────────
+function handleChatKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendChatMessage();
+  }
+}
+
+async function sendChatMessage() {
+  if (isStreaming) return;
+  const input = document.getElementById('chat-input');
+  const message = input.value.trim();
+  if (!message) return;
+
+  input.value = '';
+  addUserMessage(message);
+
+  // Get current file context
+  const files = {};
+  if (activeFile && openFiles[activeFile]) {
+    files[activeFile] = openFiles[activeFile].content.slice(0, 3000);
+  }
+
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    isStreaming = true;
+    document.getElementById('chat-send-btn').textContent = '⏳';
+    updateAgentStatus(currentAgent, '● Running');
+    ws.send(JSON.stringify({ type: 'chat', agent: currentAgent, message, files }));
+  } else {
+    // Fallback to REST
+    try {
+      const res = await fetch(`${API}/api/agent/run`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ agent: currentAgent, task: message, files }),
+      });
+      const data = await res.json();
+      const msg = addAgentMessage('', data.agent, data.model);
+      appendToMessage(msg, data.output || data.result || data.message || 'Mock response from Taco IDE demo');
+    } catch(e) {
+      addAgentMessage('Error: Demo agent response could not be generated.', 'system', '');
+    }
+  }
+}
+
+function addUserMessage(text) {
+  const container = document.getElementById('chat-messages');
+  const msg = document.createElement('div');
+  msg.className = 'message user';
+  msg.textContent = text;
+  container.appendChild(msg);
+  container.scrollTop = container.scrollHeight;
+  return msg;
+}
+
+function addAgentMessage(text, agent, model) {
+  const container = document.getElementById('chat-messages');
+  const msg = document.createElement('div');
+  msg.className = 'message agent streaming-cursor';
+  const color = AGENT_COLORS[agent] || 'var(--taco-orange)';
+  const icon = AGENT_ICONS[agent] || '🤖';
+  msg.innerHTML = `
+    <div class="message-header">
+      <span class="message-agent-name" style="color:${color}">${icon} ${agent.toUpperCase()}</span>
+      ${model ? `<span class="message-model">${model}</span>` : ''}
+    </div>
+    <div class="msg-body"></div>
+  `;
+  container.appendChild(msg);
+  container.scrollTop = container.scrollHeight;
+  return msg;
+}
+
+function appendToMessage(msgEl, text) {
+  const body = msgEl.querySelector('.msg-body');
+  if (!body) return;
+  // Handle markdown-ish formatting
+  const existing = body.getAttribute('data-raw') || '';
+  const updated = existing + text;
+  body.setAttribute('data-raw', updated);
+  body.innerHTML = formatMessageText(updated);
+  msgEl.closest('.chat-messages')?.scrollTo(0, 99999);
+}
+
+function formatMessageText(text) {
+  // Code blocks
+  text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) =>
+    `<pre><code>${escapeHtml(code.trim())}</code></pre>`);
+  // Inline code
+  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // Bold
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong style="color:var(--text-bright)">$1</strong>');
+  // Newlines
+  text = text.replace(/\n/g, '<br>');
+  return text;
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// ── Agent Selection ───────────────────────────────────────────
+function selectAgent(agent, el) {
+  currentAgent = agent;
+  document.querySelectorAll('.agent-chip').forEach(c => {
+    c.classList.remove('active');
+    c.style.background = '';
+    c.style.color = '';
+    c.style.borderColor = '';
+  });
+  el.classList.add('active');
+  const color = AGENT_COLORS[agent] || 'var(--taco-orange)';
+  el.style.background = color;
+  el.style.color = 'black';
+  el.style.borderColor = color;
+}
+
+function activateAgent(agent) {
+  switchAgentTab('chat');
+  const chip = document.getElementById(`chip-${agent}`);
+  if (chip) selectAgent(agent, chip);
+  else {
+    currentAgent = agent;
+  }
+  document.getElementById('chat-input').focus();
+  document.getElementById('chat-input').placeholder = `Ask the ${agent} agent...`;
+}
+
+function updateAgentStatus(agent, status) {
+  const el = document.getElementById(`status-${agent}`);
+  if (el) {
+    el.textContent = status;
+    el.closest('.agent-card')?.classList.toggle('running', status !== 'Idle');
+  }
+}
+
+// ── Taco Agent ───────────────────────────────────────────────
+async function launchTacoAgent() {
+  const input = document.getElementById('taco-input').value.trim();
+  if (!input) { notify('Tell me what to build!', 'error'); return; }
+
+  const btn = document.getElementById('taco-launch-btn');
+  btn.textContent = '⏳ COOKING...';
+  btn.classList.add('running');
+
+  const log = document.getElementById('taco-log');
+  log.innerHTML = '';
+
+  const files = {};
+  if (activeFile && openFiles[activeFile]) {
+    files[activeFile] = openFiles[activeFile].content.slice(0, 2000);
+  }
+
+  await connectTacoWS();
+
+  if (!tacoWs || tacoWs.readyState !== WebSocket.OPEN) {
+    // Fallback REST
+    try {
+      addTacoLog('step', '🧠 Planning with Orchestrator...', 'orchestrator');
+      const res = await fetch(`${API}/api/agent/run`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ agent: 'orchestrator', task: input, files }),
+      });
+      const data = await res.json();
+      addTacoLog('done', data.output || data.result || data.message || 'Mock response from Taco IDE demo', data.agent);
+    } catch(e) {
+      addTacoLog('error', 'Demo agent output is temporarily unavailable', 'system');
+    }
+    btn.textContent = 'LAUNCH 🌮';
+    btn.classList.remove('running');
+    return;
+  }
+
+  tacoWs.send(JSON.stringify({ prompt: input, files }));
+  let tokenBlock = null;
+  let currentStep = null;
+
+  tacoWs.onmessage = e => {
+    const data = JSON.parse(e.data);
+    if (data.type === 'step') {
+      tokenBlock = null;
+      currentStep = addTacoLog('step', data.content, data.agent || '');
+    } else if (data.type === 'plan') {
+      try {
+        const plan = JSON.parse(data.content);
+        const steps = plan.steps?.map(s => `${s.step}. [${s.agent}] ${s.task}`).join('\n') || '';
+        addTacoLog('plan', `📋 Plan:\n${steps}`, 'orchestrator');
+      } catch { addTacoLog('plan', data.content, 'orchestrator'); }
+    } else if (data.type === 'token') {
+      if (!tokenBlock) {
+        const entry = document.createElement('div');
+        entry.className = 'taco-log-entry token';
+        const block = document.createElement('div');
+        block.className = 'token-block';
+        entry.appendChild(block);
+        log.appendChild(entry);
+        tokenBlock = block;
+      }
+      tokenBlock.textContent += data.content;
+      log.scrollTop = log.scrollHeight;
+    } else if (data.type === 'file_updated') {
+      handleFileUpdated(data.path);
+    } else if (data.type === 'done') {
+      tokenBlock = null;
+      addTacoLog('done', data.content, '');
+      btn.textContent = 'LAUNCH 🌮';
+      btn.classList.remove('running');
+    } else if (data.type === 'error') {
+      addTacoLog('error', data.message, 'system');
+      btn.textContent = 'LAUNCH 🌮';
+      btn.classList.remove('running');
+    }
+  };
+
+  tacoWs.onerror = () => {
+    addTacoLog('error', 'WebSocket error', 'system');
+    btn.textContent = 'LAUNCH 🌮';
+    btn.classList.remove('running');
+  };
+}
+
+function addTacoLog(type, content, agent) {
+  const log = document.getElementById('taco-log');
+  const icons = { step:'🔷', plan:'📋', done:'✅', error:'🔴', token:'💬' };
+  const entry = document.createElement('div');
+  entry.className = `taco-log-entry ${type}`;
+  entry.innerHTML = `
+    <span class="taco-log-icon">${icons[type] || '●'}</span>
+    <div>
+      <div class="taco-log-content">${escapeHtml(content)}</div>
+      ${agent ? `<div class="taco-log-agent">${agent}</div>` : ''}
+    </div>
+  `;
+  log.appendChild(entry);
+  log.scrollTop = log.scrollHeight;
+  return entry;
+}
+
+function setTacoPreset(text) {
+  document.getElementById('taco-input').value = text;
+}
+
+// ── Terminal ──────────────────────────────────────────────────
+async function handleTerminalKey(e) {
+  const input = document.getElementById('terminal-input');
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    historyIndex = Math.min(historyIndex + 1, terminalHistory.length - 1);
+    input.value = terminalHistory[terminalHistory.length - 1 - historyIndex] || '';
+    return;
+  }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    historyIndex = Math.max(historyIndex - 1, -1);
+    input.value = historyIndex < 0 ? '' : terminalHistory[terminalHistory.length - 1 - historyIndex];
+    return;
+  }
+  if (e.key !== 'Enter') return;
+
+  const cmd = input.value.trim();
+  if (!cmd) return;
+  input.value = '';
+  historyIndex = -1;
+  terminalHistory.push(cmd);
+
+  addTerminalLine(`taco $ ${cmd}`, 'info');
+
+  if (cmd === 'clear') { clearTerminal(); return; }
+
+  try {
+    const res = await fetch(`${API}/api/terminal`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ command: cmd, cwd: document.getElementById('dir-path').value || '/tmp' }),
+    });
+    const data = await res.json();
+    if (data.blocked) {
+      addTerminalLine(`⚠️ ${data.reason}`, 'error');
+    } else {
+      if (data.output) addTerminalLine(data.output.trim());
+      if (data.stdout) addTerminalLine(data.stdout.trim());
+      if (data.stderr) addTerminalLine(data.stderr.trim(), 'error');
+      if (data.error)  addTerminalLine(data.error, 'error');
+    }
+  } catch(e) {
+    addTerminalLine('Demo terminal is temporarily unavailable', 'error');
+  }
+}
+
+function addTerminalLine(text, cls = '') {
+  const out = document.getElementById('terminal-output');
+  text.split('\n').forEach(line => {
+    if (!line) return;
+    const div = document.createElement('div');
+    div.className = `terminal-line ${cls}`;
+    div.textContent = line;
+    out.appendChild(div);
+  });
+  out.scrollTop = out.scrollHeight;
+}
+
+function clearTerminal() {
+  document.getElementById('terminal-output').innerHTML = '<div class="terminal-line dim">🌮 Terminal cleared</div>';
+}
+
+function switchTerminalTab(tabId) {
+  const terminal = document.getElementById('terminal');
+  if (!terminal) {
+    console.log('switchTerminalTab:', tabId);
+    return;
+  }
+
+  let debugPanel = document.getElementById('terminal-debug');
+  if (!debugPanel) {
+    debugPanel = document.createElement('div');
+    debugPanel.id = 'terminal-debug';
+    debugPanel.style.display = 'none';
+    debugPanel.innerHTML = '<div class="terminal-line dim">Demo debug panel</div><div class="terminal-line dim">No live backend logs in mock mode.</div>';
+    const inputRow = terminal.querySelector('.terminal-input-row');
+    terminal.insertBefore(debugPanel, inputRow || null);
+  }
+
+  const panels = {
+    terminal: document.getElementById('terminal-output'),
+    output: document.getElementById('terminal-output'),
+    debug: debugPanel,
+  };
+
+  Object.entries(panels).forEach(([key, panel]) => {
+    if (panel) panel.style.display = key === tabId ? '' : 'none';
+  });
+
+  terminal.querySelectorAll('.terminal-tab').forEach(tab => {
+    const label = tab.textContent.trim().toLowerCase();
+    tab.classList.toggle('active', label === tabId);
+  });
+}
+
+function toggleTerminal() {
+  const term = document.getElementById('terminal');
+  const isHidden = term.style.display === 'none';
+  term.style.display = isHidden ? '' : 'none';
+}
+
+function runGit(cmd) {
+  document.getElementById('terminal-input').value = `git ${cmd}`;
+  handleTerminalKey({ key: 'Enter', preventDefault: () => {} });
+  switchSidebarTab('files', document.querySelector('.sidebar-tab'));
+}
+
+// ── Sidebar Tabs ──────────────────────────────────────────────
+function switchSidebarTab(tab, el) {
+  document.querySelectorAll('.sidebar-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sidebar-section').forEach(s => s.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const section = document.getElementById(`sidebar-${tab}`);
+  if (section) section.classList.add('active');
+}
+
+// ── Agent Panel Tabs ─────────────────────────────────────────
+function switchAgentTab(tab) {
+  document.querySelectorAll('.ap-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.ap-section').forEach(s => s.classList.remove('active'));
+  document.getElementById(`ap-tab-${tab}`)?.classList.add('active');
+  document.getElementById(`ap-${tab}`)?.classList.add('active');
+}
+
+function showView(view) {
+  if (view === 'git') switchSidebarTab('git', document.querySelectorAll('.sidebar-tab')[2]);
+  if (view === 'taco') switchAgentTab('taco');
+}
+
+// ── Models Panel ─────────────────────────────────────────────
+async function loadModelsPanel() {
+  try {
+    const res = await fetch(`${API}/api/models`);
+    const data = await res.json();
+    const list = document.getElementById('models-list');
+    const routing = document.getElementById('routing-table');
+
+    list.innerHTML = data.models.map(m => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-dim)">
+        <div>
+          <span style="color:var(--taco-lime);font-family:var(--font-mono);font-size:11px">${m}</span>
+        </div>
+        <span style="font-size:9px;color:var(--text-dim);background:var(--bg-raised);padding:2px 6px;border-radius:10px">local</span>
+      </div>
+    `).join('') || '<div style="color:var(--text-muted);font-size:12px">No models found. Start Ollama first.</div>';
+
+    const profiles = data.profiles || {};
+    routing.innerHTML = Object.entries(profiles).map(([key, val]) => `
+      <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border-dim)">
+        <span style="color:var(--taco-orange)">${key}</span>
+        <span style="color:var(--text-dim);font-size:10px">${val.model}</span>
+      </div>
+    `).join('');
+  } catch(e) {}
+}
+
+// ── Search ────────────────────────────────────────────────────
+function searchProject(query) {
+  if (!query) {
+    document.getElementById('search-results').innerHTML = '<div style="padding:12px 14px;color:var(--text-dim);font-size:12px">Type to search...</div>';
+    return;
+  }
+  const results = document.getElementById('search-results');
+  const matches = [];
+  for (const [path, file] of Object.entries(openFiles)) {
+    const lines = file.content.split('\n');
+    lines.forEach((line, i) => {
+      if (line.toLowerCase().includes(query.toLowerCase())) {
+        matches.push({ path, line: i+1, text: line.trim() });
+      }
+    });
+  }
+  if (!matches.length) {
+    results.innerHTML = '<div style="padding:12px 14px;color:var(--text-dim);font-size:12px">No results in open files</div>';
+    return;
+  }
+  results.innerHTML = matches.slice(0, 50).map(m => `
+    <div class="file-item" onclick="openFile('${m.path}')">
+      <span class="file-icon">🔍</span>
+      <div>
+        <div style="font-size:11px;color:var(--taco-orange)">${m.path.split('/').pop()}:${m.line}</div>
+        <div style="font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px">${escapeHtml(m.text)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Notifications ─────────────────────────────────────────────
+function notify(message, type = 'info') {
+  const container = document.getElementById('notifications');
+  const el = document.createElement('div');
+  el.className = `notification ${type}`;
+  el.innerHTML = `<span>${message}</span>`;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+// ── Global Keyboard Shortcuts ─────────────────────────────────
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    saveCurrentFile();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    triggerInlineEdit();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === '`') {
+    e.preventDefault();
+    document.getElementById('terminal-input').focus();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+    e.preventDefault();
+    newFile();
+  }
+  if (e.key === 'Escape') {
+    closeInlineOverlay();
+    document.getElementById('edit-result-overlay').style.display = 'none';
+    document.getElementById('ctx-menu').style.display = 'none';
+  }
+});
+
+// ── Boot ─────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
